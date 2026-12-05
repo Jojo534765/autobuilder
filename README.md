@@ -9,7 +9,8 @@ Clientseitiger Litematica-Bauassistent für Minecraft 26.3.
 - .litematic-Dateien werden aus dem Litematica-Schematics-Ordner (inklusive Unterordnern) aufgelistet.
 - Auswahl lädt die Datei über Litematicas Loader und erstellt eine Platzierung an deiner aktuellen Spielerposition.
 - Start/Stop steuert einen vorsichtigen Druckmodus.
-- Der Druckmodus nutzt normale Minecraft-Spielerinteraktionen und sucht passende Block-Items in der Hotbar.
+- Der Druckmodus nutzt normale Minecraft-Spielerinteraktionen und sucht passende Block-Items zuerst in der Hotbar und danach im Hauptinventar.
+- Benötigte Blöcke aus dem Hauptinventar werden vorübergehend mit einer regulären Inventar-Swap-Aktion in die Hotbar genommen und beim Materialwechsel/Stoppen zurückgetauscht.
 - Nicht ersetzbare Hindernisse und fehlende Materialien werden gezählt.
 - Große Schematics werden auf maximal 500.000 Positionen begrenzt.
 
@@ -34,7 +35,7 @@ Litematica und MaLiLib müssen zusätzlich im Mods-Ordner installiert sein.
 
 ## Grenzen von v0.1.0
 
-Diese Version platziert nur Blöcke, deren Block-Item in der Hotbar liegt und für die eine angrenzende Stützfläche gefunden wird. Sie baut Hindernisse noch nicht automatisch ab, leert keine Shulker und löst komplexe Blockrotationen oder Block-Entity-Daten nicht selbstständig. Prüfe die Vorschau und sichere deine Welt vor dem Test.
+Diese Version platziert Blöcke, deren Block-Item in der Hotbar oder im normalen Hauptinventar liegt und für die eine angrenzende Stützfläche gefunden wird. Sie baut Hindernisse noch nicht automatisch ab, leert keine Shulker und löst komplexe Blockrotationen oder Block-Entity-Daten nicht selbstständig. Prüfe die Vorschau und sichere deine Welt vor dem Test.
 
 Platzierungen werden über die normale Client-Interaktion ausgelöst; der Mod schreibt keine Blöcke direkt in die Welt.
 
