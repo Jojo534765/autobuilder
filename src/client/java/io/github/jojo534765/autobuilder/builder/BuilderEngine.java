@@ -225,10 +225,26 @@ public final class BuilderEngine {
     }
 
     public void tick(Minecraft client) {
-        if (!running) return;
+        if (!running) {
+            if (client.player == null) {
+                // A disconnected player cannot receive an inventory restore action.
+                temporaryInventorySlot = -1;
+                temporaryHotbarSlot = -1;
+                temporaryBlock = null;
+            } else if (temporaryInventorySlot >= 0
+                    && client.player.containerMenu == client.player.inventoryMenu) {
+                restoreTemporaryInventorySwap(client);
+            }
+            return;
+        }
         if (client.player == null || client.level == null || client.gameMode == null) {
             stop(client, false);
             status = "Gestoppt: keine aktive Welt mehr.";
+            return;
+        }
+        if (client.player.containerMenu != client.player.inventoryMenu) {
+            stop(client, true);
+            status = "Gestoppt: Bitte zuerst das geöffnete Inventar/Container-Menü schließen.";
             return;
         }
         if (warmupTicks > 0) {
@@ -336,7 +352,6 @@ public final class BuilderEngine {
             }
 
             // InventoryMenu slot ids: main inventory 9-35, hotbar 36-44.
-            int containerSlotId = 9 + hotbarTarget + 27;
             client.gameMode.handleContainerInput(
                     client.player.inventoryMenu.containerId,
                     inventorySlot,
@@ -370,7 +385,8 @@ public final class BuilderEngine {
 
     private void restoreTemporaryInventorySwap(Minecraft client) {
         if (temporaryInventorySlot < 0 || temporaryHotbarSlot < 0) return;
-        if (client.player != null && client.gameMode != null) {
+        if (client.player != null && client.gameMode != null
+                && client.player.containerMenu == client.player.inventoryMenu) {
             client.gameMode.handleContainerInput(
                     client.player.inventoryMenu.containerId,
                     temporaryInventorySlot,
@@ -379,9 +395,10 @@ public final class BuilderEngine {
                     client.player
             );
         }
-        temporaryInventorySlot = -1;
-        temporaryHotbarSlot = -1;
-        temporaryBlock = null;
+            temporaryInventorySlot = -1;
+            temporaryHotbarSlot = -1;
+            temporaryBlock = null;
+        }
     }
 
     private BlockHitResult findSupport(Minecraft client, BlockPos target) {
