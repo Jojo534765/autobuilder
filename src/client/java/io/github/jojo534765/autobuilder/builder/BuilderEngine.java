@@ -394,7 +394,6 @@ public final class BuilderEngine {
                     ContainerInput.SWAP,
                     client.player
             );
-        }
             temporaryInventorySlot = -1;
             temporaryHotbarSlot = -1;
             temporaryBlock = null;
