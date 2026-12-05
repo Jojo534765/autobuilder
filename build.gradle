@@ -1,0 +1,78 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+    id 'maven-publish'
+}
+
+repositories {
+    maven {
+        url = "https://masa.dy.fi/maven/sakura-ryoko"
+        content {
+            includeGroupAndSubgroups("fi.dy.masa")
+        }
+    }
+    maven {
+        url = "https://maven.fallenbreath.me/releases"
+        content {
+            includeGroupAndSubgroups("me.fallenbreath")
+        }
+    }
+}
+
+loom {
+    splitEnvironmentSourceSets()
+    mods {
+        "autobuilder" {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+
+    // Compile against Litematica's API. Litematica and MaLiLib are installed separately.
+    compileOnly "fi.dy.masa.litematica:litematica-fabric-26.3:${litematica_version}"
+    compileOnly "fi.dy.masa.malilib:malilib-fabric-26.3:${malilib_version}"
+}
+
+group = project.group
+version = project.mod_version
+base {
+    archivesName = "autobuilder-26.3"
+}
+
+def autobuilderVersion = project.version.toString()
+processResources {
+    inputs.property "version", autobuilderVersion
+    filesMatching("fabric.mod.json") {
+        expand "version": autobuilderVersion
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = "UTF-8"
+    options.release = 25
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+    withSourcesJar()
+}
+
+jar {
+    from("LICENSE") {
+        rename { "${it}_autobuilder" }
+    }
+}
+
+publishing {
+    publications {
+        create("mavenJava", MavenPublication) {
+            from components.java
+        }
+    }
+}

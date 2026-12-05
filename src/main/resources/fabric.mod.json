@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "autobuilder",
+  "version": "${version}",
+  "name": "AutoBuilder",
+  "description": "A cautious Litematica building assistant with an in-game menu and hotbar-based block placement.",
+  "authors": ["Jojo534765"],
+  "contact": {
+    "sources": "https://github.com/Jojo534765/autobuilder"
+  },
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "io.github.jojo534765.autobuilder.AutoBuilderClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*",
+    "litematica": ">=0.29.2",
+    "malilib": ">=0.30.3"
+  }
+}
