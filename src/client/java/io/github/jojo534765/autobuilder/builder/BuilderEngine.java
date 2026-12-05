@@ -207,8 +207,8 @@ public final class BuilderEngine {
 
         if (client.player != null && originalSelectedSlot >= 0) {
             Inventory inventory = client.player.getInventory();
-            if (lastAutoSelectedSlot < 0 || inventory.selected == lastAutoSelectedSlot)
-                inventory.selected = originalSelectedSlot;
+            if (lastAutoSelectedSlot < 0 || inventory.getSelectedSlot() == lastAutoSelectedSlot)
+                inventory.setSelectedSlot(originalSelectedSlot);
         }
         originalSelectedSlot = -1;
         lastAutoSelectedSlot = -1;
@@ -293,8 +293,8 @@ public final class BuilderEngine {
             }
 
             Inventory inventory = client.player.getInventory();
-            if (originalSelectedSlot < 0) originalSelectedSlot = inventory.selected;
-            inventory.selected = slot;
+            if (originalSelectedSlot < 0) originalSelectedSlot = inventory.getSelectedSlot();
+            inventory.setSelectedSlot(slot);
             lastAutoSelectedSlot = slot;
 
             client.gameMode.useItemOn(client.player, InteractionHand.MAIN_HAND, hit);
@@ -348,7 +348,7 @@ public final class BuilderEngine {
 
             int hotbarTarget = findEmptyHotbarSlot(inventory);
             if (hotbarTarget < 0) {
-                hotbarTarget = originalSelectedSlot >= 0 ? originalSelectedSlot : inventory.selected;
+                hotbarTarget = originalSelectedSlot >= 0 ? originalSelectedSlot : inventory.getSelectedSlot();
             }
 
             // InventoryMenu slot ids: main inventory 9-35, hotbar 36-44.
