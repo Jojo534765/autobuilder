@@ -530,9 +530,9 @@ public final class BuilderEngine {
                 .thenComparingInt(BlockPos::getX));
 
         // Build low layers first, then rows in a repeatable Z/X order.
-        buildQueue.sort(Comparator.comparingInt(BlockPos::getY)
-                .thenComparingInt(BlockPos::getZ)
-                .thenComparingInt(BlockPos::getX));
+        buildQueue.sort(Comparator.comparingInt((BlockPos p) -> p.getY())
+                .thenComparingInt(p -> p.getZ())
+                .thenComparingInt(p -> p.getX()));
 
         if (buildQueue.isEmpty() && clearQueue.isEmpty()) {
             status = "Alles stimmt bereits mit der Litematica überein.";
@@ -876,11 +876,16 @@ public final class BuilderEngine {
     private Direction faceFromPlayer(LocalPlayer player, BlockPos target) {
         Vec3 eye = player.getEyePosition();
         Vec3 center = Vec3.atCenterOf(target);
-        return Direction.getNearest(
-                (float) (eye.x - center.x),
-                (float) (eye.y - center.y),
-                (float) (eye.z - center.z)
-        );
+        double dx = eye.x - center.x;
+        double dy = eye.y - center.y;
+        double dz = eye.z - center.z;
+        if (Math.abs(dx) >= Math.abs(dy) && Math.abs(dx) >= Math.abs(dz)) {
+            return dx >= 0.0 ? Direction.EAST : Direction.WEST;
+        }
+        if (Math.abs(dy) >= Math.abs(dz)) {
+            return dy >= 0.0 ? Direction.UP : Direction.DOWN;
+        }
+        return dz >= 0.0 ? Direction.SOUTH : Direction.NORTH;
     }
 
     private BlockHitResult findSupport(Minecraft client, BlockPos target) {
