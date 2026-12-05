@@ -27,10 +27,10 @@ public final class AutoBuilderClient implements ClientModInitializer {
 
     private void onClientTick(Minecraft client) {
         while (OPEN_MENU.consumeClick()) {
-            if (client.screen instanceof AutoBuilderScreen) {
-                client.setScreen(null);
+            if (client.gui.screen() instanceof AutoBuilderScreen) {
+                client.gui.setScreen(null);
             } else {
-                client.setScreen(new AutoBuilderScreen(client.screen, engine));
+                client.gui.setScreen(new AutoBuilderScreen(client.gui.screen(), engine));
             }
         }
         engine.tick(client);
