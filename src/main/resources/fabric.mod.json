@@ -3,8 +3,10 @@
   "id": "autobuilder",
   "version": "${version}",
   "name": "AutoBuilder",
-  "description": "A cautious Litematica building assistant with an in-game menu and hotbar-based block placement.",
-  "authors": ["Jojo534765"],
+  "description": "A singleplayer Litematica builder with safe clearing, walking, repeats and inventory-aware placement.",
+  "authors": [
+    "Jojo534765"
+  ],
   "contact": {
     "sources": "https://github.com/Jojo534765/autobuilder"
   },
@@ -22,5 +24,11 @@
     "fabric-api": "*",
     "litematica": ">=0.29.2",
     "malilib": ">=0.30.3"
-  }
+  },
+  "mixins": [
+    {
+      "config": "autobuilder.client.mixins.json",
+      "environment": "client"
+    }
+  ]
 }
