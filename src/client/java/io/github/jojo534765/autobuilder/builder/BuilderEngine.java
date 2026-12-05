@@ -23,6 +23,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
@@ -43,16 +44,25 @@ public final class BuilderEngine {
     private int warmupTicks;
     private int attempted;
     private int missingMaterial;
+    private int pulledFromInventory;
     private int blocked;
     private int skipped;
     private int originalSelectedSlot = -1;
     private int lastAutoSelectedSlot = -1;
+
+    // When a required block is only in the main inventory, temporarily swap it
+    // into a hotbar slot. The reverse swap restores the previous contents.
+    private int temporaryInventorySlot = -1; // InventoryMenu slot id (9-35)
+    private int temporaryHotbarSlot = -1;    // Hotbar index (0-8)
+    private net.minecraft.world.level.block.Block temporaryBlock;
+
     private String status = "Noch keine Litematica geladen.";
 
     public String getStatus() {
         if (running) {
             return "Baut: " + cursor + "/" + work.size()
                     + " | Versuche: " + attempted
+                    + " | aus Inventar: " + pulledFromInventory
                     + " | Material fehlt: " + missingMaterial
                     + " | blockiert: " + blocked;
         }
@@ -108,7 +118,7 @@ public final class BuilderEngine {
             placement = newPlacement;
             loadedFile = file;
             work.clear();
-            cursor = attempted = missingMaterial = blocked = skipped = 0;
+            cursor = attempted = missingMaterial = pulledFromInventory = blocked = skipped = 0;
             status = "Geladen: " + name + " – Platzierung an deiner Position erstellt.";
             return true;
         } catch (Throwable exception) {
@@ -175,7 +185,7 @@ public final class BuilderEngine {
             return;
         }
 
-        cursor = attempted = missingMaterial = blocked = skipped = 0;
+        cursor = attempted = missingMaterial = pulledFromInventory = blocked = skipped = 0;
         tickCounter = 0;
         warmupTicks = SCHEMATIC_WARMUP_TICKS;
         originalSelectedSlot = client.player.getInventory().selected;
@@ -193,6 +203,8 @@ public final class BuilderEngine {
         boolean wasRunning = running;
         running = false;
 
+        restoreTemporaryInventorySwap(client);
+
         if (client.player != null && originalSelectedSlot >= 0) {
             Inventory inventory = client.player.getInventory();
             if (lastAutoSelectedSlot < 0 || inventory.selected == lastAutoSelectedSlot)
@@ -204,6 +216,7 @@ public final class BuilderEngine {
         if (updateStatus && wasRunning) {
             status = "Gestoppt bei " + cursor + "/" + work.size()
                     + " | Versuche: " + attempted
+                    + " | aus Inventar: " + pulledFromInventory
                     + " | Material fehlt: " + missingMaterial
                     + " | blockiert: " + blocked;
             if (client.player != null)
@@ -251,7 +264,7 @@ public final class BuilderEngine {
                 continue;
             }
 
-            int slot = findHotbarSlot(client, wanted);
+            int slot = findOrPrepareHotbarSlot(client, wanted);
             if (slot < 0) {
                 missingMaterial++;
                 continue;
@@ -280,20 +293,95 @@ public final class BuilderEngine {
         if (cursor >= work.size()) {
             stop(client, false);
             status = "Prüfung beendet: " + work.size() + " Positionen, "
-                    + attempted + " Platzierungsversuche, " + missingMaterial
+                    + attempted + " Platzierungsversuche, " + pulledFromInventory
+                    + " Inventar-Swaps, " + missingMaterial
                     + " ohne Material, " + blocked + " blockiert, " + skipped + " nicht geladen.";
             client.player.displayClientMessage(Component.literal(status), true);
         }
     }
 
-    private int findHotbarSlot(Minecraft client, BlockState wanted) {
+    /**
+     * Finds the block in the hotbar first. If it is only in the main inventory,
+     * it is swapped into the hotbar with the same inventory action the player
+     * uses when pressing a hotbar key on an inventory slot.
+     */
+    private int findOrPrepareHotbarSlot(Minecraft client, BlockState wanted) {
         Inventory inventory = client.player.getInventory();
+
+        if (temporaryInventorySlot >= 0 && temporaryBlock == wanted.getBlock()) {
+            ItemStack stack = inventory.getItem(temporaryHotbarSlot);
+            if (!stack.isEmpty() && stack.getItem() instanceof BlockItem item
+                    && item.getBlock() == wanted.getBlock()) {
+                return temporaryHotbarSlot;
+            }
+        }
+
+        // Do not accumulate temporary swaps: put the previous item back first.
+        if (temporaryInventorySlot >= 0) {
+            restoreTemporaryInventorySwap(client);
+        }
+
         for (int slot = 0; slot < 9; slot++) {
             ItemStack stack = inventory.getItem(slot);
-            if (!stack.isEmpty() && stack.getItem() instanceof BlockItem blockItem
-                    && blockItem.getBlock() == wanted.getBlock()) return slot;
+            if (isWantedBlock(stack, wanted)) return slot;
+        }
+
+        for (int inventorySlot = 9; inventorySlot < 36; inventorySlot++) {
+            ItemStack stack = inventory.getItem(inventorySlot);
+            if (!isWantedBlock(stack, wanted)) continue;
+
+            int hotbarTarget = findEmptyHotbarSlot(inventory);
+            if (hotbarTarget < 0) {
+                hotbarTarget = originalSelectedSlot >= 0 ? originalSelectedSlot : inventory.selected;
+            }
+
+            // InventoryMenu slot ids: main inventory 9-35, hotbar 36-44.
+            int containerSlotId = 9 + hotbarTarget + 27;
+            client.gameMode.handleContainerInput(
+                    client.player.inventoryMenu.containerId,
+                    inventorySlot,
+                    hotbarTarget,
+                    ContainerInput.SWAP,
+                    client.player
+            );
+
+            temporaryInventorySlot = inventorySlot;
+            temporaryHotbarSlot = hotbarTarget;
+            temporaryBlock = wanted.getBlock();
+            pulledFromInventory++;
+            return hotbarTarget;
+        }
+
+        return -1;
+    }
+
+    private boolean isWantedBlock(ItemStack stack, BlockState wanted) {
+        return !stack.isEmpty()
+                && stack.getItem() instanceof BlockItem blockItem
+                && blockItem.getBlock() == wanted.getBlock();
+    }
+
+    private int findEmptyHotbarSlot(Inventory inventory) {
+        for (int slot = 0; slot < 9; slot++) {
+            if (inventory.getItem(slot).isEmpty()) return slot;
         }
         return -1;
+    }
+
+    private void restoreTemporaryInventorySwap(Minecraft client) {
+        if (temporaryInventorySlot < 0 || temporaryHotbarSlot < 0) return;
+        if (client.player != null && client.gameMode != null) {
+            client.gameMode.handleContainerInput(
+                    client.player.inventoryMenu.containerId,
+                    temporaryInventorySlot,
+                    temporaryHotbarSlot,
+                    ContainerInput.SWAP,
+                    client.player
+            );
+        }
+        temporaryInventorySlot = -1;
+        temporaryHotbarSlot = -1;
+        temporaryBlock = null;
     }
 
     private BlockHitResult findSupport(Minecraft client, BlockPos target) {
