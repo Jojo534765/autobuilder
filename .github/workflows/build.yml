@@ -8,6 +8,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -22,7 +25,8 @@ jobs:
           gradle-version: '9.8.0'
       - name: Build mod
         run: gradle build --no-daemon
-      - uses: actions/upload-artifact@v4
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
         with:
           name: AutoBuilder-26.3
           path: |
@@ -30,3 +34,16 @@ jobs:
             !build/libs/*-sources.jar
           if-no-files-found: error
           retention-days: 30
+      - name: Publish preview JAR release
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/feature/')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: autobuilder-preview
+          name: AutoBuilder Preview (Minecraft 26.3)
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          files: build/libs/autobuilder-26.3-*.jar
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
