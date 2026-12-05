@@ -69,7 +69,7 @@ public final class AutoBuilderScreen extends Screen {
     }
 
     private void reopen() {
-        minecraft.setScreen(new AutoBuilderScreen(parent, engine));
+        minecraft.gui.setScreen(new AutoBuilderScreen(parent, engine));
     }
 
     @Override
@@ -92,6 +92,6 @@ public final class AutoBuilderScreen extends Screen {
 
     @Override
     public void onClose() {
-        minecraft.setScreen(parent);
+        minecraft.gui.setScreen(parent);
     }
 }
