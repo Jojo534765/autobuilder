@@ -192,7 +192,7 @@ public final class BuilderEngine {
         lastAutoSelectedSlot = -1;
         running = true;
         status = "Vorbereitung – warte auf Litematica-Vorschau …";
-        client.player.displayClientMessage(Component.literal(status), true);
+        client.gui.hud.setOverlayMessage(Component.literal(status), false);
     }
 
     public void stop(Minecraft client) {
@@ -220,7 +220,7 @@ public final class BuilderEngine {
                     + " | Material fehlt: " + missingMaterial
                     + " | blockiert: " + blocked;
             if (client.player != null)
-                client.player.displayClientMessage(Component.literal(status), true);
+                client.gui.hud.setOverlayMessage(Component.literal(status), false);
         }
     }
 
@@ -298,11 +298,10 @@ public final class BuilderEngine {
             lastAutoSelectedSlot = slot;
 
             client.gameMode.useItemOn(client.player, InteractionHand.MAIN_HAND, hit);
-            client.player.swing(InteractionHand.MAIN_HAND);
             attempted++;
-            client.player.displayClientMessage(
+            client.gui.hud.setOverlayMessage(
                     Component.literal("AutoBuilder: " + wanted.getBlock().getName().getString()
-                            + " bei " + pos.getX() + ", " + pos.getY() + ", " + pos.getZ()), true);
+                            + " bei " + pos.getX() + ", " + pos.getY() + ", " + pos.getZ()), false);
             break;
         }
 
@@ -312,7 +311,7 @@ public final class BuilderEngine {
                     + attempted + " Platzierungsversuche, " + pulledFromInventory
                     + " Inventar-Swaps, " + missingMaterial
                     + " ohne Material, " + blocked + " blockiert, " + skipped + " nicht geladen.";
-            client.player.displayClientMessage(Component.literal(status), true);
+            client.gui.hud.setOverlayMessage(Component.literal(status), false);
         }
     }
 
