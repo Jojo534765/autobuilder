@@ -44,10 +44,11 @@ base {
     archivesName = "autobuilder-26.3"
 }
 
+def autobuilderVersion = project.version.toString()
 processResources {
-    inputs.property "version", project.version
+    inputs.property "version", autobuilderVersion
     filesMatching("fabric.mod.json") {
-        expand "version": project.version
+        expand "version": autobuilderVersion
     }
 }
 
