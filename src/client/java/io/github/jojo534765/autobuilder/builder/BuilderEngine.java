@@ -188,7 +188,7 @@ public final class BuilderEngine {
         cursor = attempted = missingMaterial = pulledFromInventory = blocked = skipped = 0;
         tickCounter = 0;
         warmupTicks = SCHEMATIC_WARMUP_TICKS;
-        originalSelectedSlot = client.player.getInventory().selected;
+        originalSelectedSlot = client.player.getInventory().getSelectedSlot();
         lastAutoSelectedSlot = -1;
         running = true;
         status = "Vorbereitung – warte auf Litematica-Vorschau …";
